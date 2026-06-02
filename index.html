@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Mon Dashboard" />
+<meta name="theme-color" content="#0f0f0f" />
+<title>Mon Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --bg2: #1a1a1a;
+    --bg3: #242424;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f0;
+    --text2: #888;
+    --text3: #555;
+    --accent: #1D9E75;
+    --accent-light: rgba(29,158,117,0.15);
+    --accent-dark: #085041;
+    --purple: #7F77DD;
+    --purple-light: rgba(127,119,221,0.15);
+    --amber: #EF9F27;
+    --amber-light: rgba(239,159,39,0.15);
+    --danger: #E24B4A;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; overscroll-behavior: none; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; }
+
+  .header { padding: 56px 20px 16px; flex-shrink: 0; }
+  .header-top { display: flex; align-items: center; justify-content: space-between; }
+  .app-title { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+  .app-date { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  .content { flex: 1; overflow-y: auto; padding: 0 20px 100px; -webkit-overflow-scrolling: touch; }
+
+  .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: rgba(15,15,15,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 0.5px solid var(--border); padding: 12px 0 28px; display: flex; z-index: 100; }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; cursor: pointer; padding: 4px 0; }
+  .nav-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .nav-btn svg { width: 20px; height: 20px; stroke: var(--text3); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.2s; }
+  .nav-label { font-size: 10px; color: var(--text3); transition: color 0.2s; }
+  .nav-btn.active .nav-icon { background: var(--accent-light); }
+  .nav-btn.active svg { stroke: var(--accent); }
+  .nav-btn.active .nav-label { color: var(--accent); }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
+  .metric { background: var(--bg2); border-radius: var(--radius-sm); padding: 14px 12px; }
+  .metric-label { font-size: 11px; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric-value { font-size: 22px; font-weight: 600; }
+  .metric-value.green { color: var(--accent); }
+  .metric-value.amber { color: var(--amber); }
+
+  .group-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; margin-top: 4px; }
+  .group-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; }
+  .badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 100px; }
+  .badge.pro { background: rgba(29,158,117,0.18); color: var(--accent); }
+  .badge.perso { background: var(--purple-light); color: var(--purple); }
+
+  .task-item { display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 6px; cursor: pointer; transition: background 0.15s; }
+  .task-item:active { background: var(--bg3); }
+  .task-check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border2); flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .task-item.done .task-check { background: var(--accent); border-color: var(--accent); }
+  .task-item.done .task-text { text-decoration: line-through; color: var(--text3); }
+  .task-text { font-size: 14px; color: var(--text); flex: 1; line-height: 1.4; }
+  .task-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .task-del { opacity: 0.4; font-size: 18px; color: var(--text2); cursor: pointer; border: none; background: transparent; padding: 0 0 0 6px; line-height: 1; flex-shrink: 0; }
+  .priority-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 7px; }
+  .priority-dot.high { background: var(--danger); }
+  .priority-dot.med { background: var(--amber); }
+  .priority-dot.low { background: var(--accent); }
+
+  .add-row { display: flex; gap: 8px; margin-top: 12px; margin-bottom: 28px; }
+  .add-row input { flex: 1; background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); padding: 11px 14px; font-size: 14px; color: var(--text); outline: none; font-family: inherit; }
+  .add-row input:focus { border-color: var(--accent); }
+  .add-row input::placeholder { color: var(--text3); }
+  .add-row select { background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); padding: 11px 10px; font-size: 13px; color: var(--text); outline: none; font-family: inherit; }
+  .btn-primary { background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm); padding: 11px 16px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .btn-primary:active { background: var(--accent-dark); }
+
+  .total-card { background: linear-gradient(135deg, rgba(29,158,117,0.2), rgba(29,158,117,0.05)); border: 0.5px solid rgba(29,158,117,0.3); border-radius: var(--radius); padding: 24px 20px; text-align: center; margin-bottom: 20px; }
+  .total-label { font-size: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .total-amount { font-size: 36px; font-weight: 600; letter-spacing: -1px; }
+  .total-sub { font-size: 13px; color: var(--text2); margin-top: 6px; }
+
+  .assets-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .asset-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .asset-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .asset-icon { width: 32px; height: 32px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .asset-name { font-size: 13px; font-weight: 500; color: var(--text); margin-top: 2px; }
+  .asset-cat { font-size: 11px; color: var(--text2); }
+  .asset-amount { font-size: 18px; font-weight: 600; }
+  .edit-btn { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 16px; padding: 2px; }
+  .btn-add-asset { width: 100%; background: var(--bg2); border: 0.5px dashed var(--border2); border-radius: var(--radius); padding: 14px; font-size: 14px; color: var(--text2); cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-add-asset:active { background: var(--bg3); }
+
+  .chart-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; }
+  .chart-label { font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-name { font-size: 12px; color: var(--text2); width: 76px; flex-shrink: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { flex: 1; height: 24px; background: var(--bg3); border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 8px; font-size: 11px; font-weight: 600; transition: width 0.6s ease; }
+  .bar-val { font-size: 11px; color: var(--text2); width: 64px; flex-shrink: 0; text-align: right; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; align-items: flex-end; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--bg2); border-radius: 20px 20px 0 0; padding: 28px 24px 48px; width: 100%; max-width: 480px; border-top: 0.5px solid var(--border2); }
+  .modal-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto 20px; }
+  .modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 20px; }
+  .modal label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 6px; margin-top: 14px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .modal input, .modal select { width: 100%; background: var(--bg3); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 15px; color: var(--text); outline: none; font-family: inherit; }
+  .modal input:focus { border-color: var(--accent); }
+  .modal-btns { display: flex; gap: 10px; margin-top: 24px; }
+  .btn-cancel { flex: 1; padding: 14px; font-size: 15px; border: 0.5px solid var(--border2); border-radius: var(--radius-sm); background: transparent; color: var(--text2); cursor: pointer; font-family: inherit; }
+  .btn-save { flex: 2; padding: 14px; font-size: 15px; background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-family: inherit; }
+
+  .check-svg { width: 11px; height: 11px; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="app-title">Mon Dashboard</div>
+        <div class="app-date" id="app-date"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div id="tab-tasks" class="section active">
+      <div class="summary-row">
+        <div class="metric"><div class="metric-label">Total</div><div class="metric-value" id="m-total">0</div></div>
+        <div class="metric"><div class="metric-label">Faites</div><div class="metric-value green" id="m-done">0</div></div>
+        <div class="metric"><div class="metric-label">Restantes</div><div class="metric-value amber" id="m-left">0</div></div>
+      </div>
+
+      <div class="group-header"><span class="group-title">Pro</span><span class="badge pro" id="cnt-pro">0</span></div>
+      <div id="list-pro"></div>
+      <div class="add-row">
+        <input type="text" id="in-pro" placeholder="Nouvelle tâche pro…" />
+        <select id="prio-pro">
+          <option value="high">🔴</option>
+          <option value="med" selected>🟡</option>
+          <option value="low">🟢</option>
+        </select>
+        <button class="btn-primary" onclick="addTask('pro')">+</button>
+      </div>
+
+      <div class="group-header"><span class="group-title">Perso</span><span class="badge perso" id="cnt-perso">0</span></div>
+      <div id="list-perso"></div>
+      <div class="add-row">
+        <input type="text" id="in-perso" placeholder="Nouvelle tâche perso…" />
+        <select id="prio-perso">
+          <option value="high">🔴</option>
+          <option value="med" selected>🟡</option>
+          <option value="low">🟢</option>
+        </select>
+        <button class="btn-primary" onclick="addTask('perso')">+</button>
+      </div>
+    </div>
+
+    <div id="tab-finance" class="section">
+      <div class="total-card">
+        <div class="total-label">Patrimoine net total</div>
+        <div class="total-amount" id="total-patrimoine">0 €</div>
+        <div class="total-sub" id="total-sub">Aucun actif enregistré</div>
+      </div>
+      <div class="assets-grid" id="assets-grid"></div>
+      <button class="btn-add-asset" onclick="openAddAsset()">
+        <span style="font-size:20px">+</span> Ajouter un actif
+      </button>
+    </div>
+
+    <div id="tab-recap" class="section">
+      <div class="chart-card">
+        <div class="chart-label">Répartition</div>
+        <canvas id="donutChart" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-label">Par catégorie</div>
+        <div id="bar-chart"></div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showTab('tasks', this)">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      </div>
+      <span class="nav-label">Tâches</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('finance', this)">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </div>
+      <span class="nav-label">Patrimoine</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('recap', this)">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 118 2.83"/><path d="M22 12A10 10 0 0012 2v10z"/></svg>
+      </div>
+      <span class="nav-label">Graphique</span>
+    </button>
+  </nav>
+</div>
+
+<div class="modal-overlay" id="modal-asset" onclick="handleModalClick(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 id="modal-title">Ajouter un actif</h3>
+    <label>Nom</label>
+    <input id="m-name" type="text" placeholder="ex: Résidence principale" />
+    <label>Montant (€)</label>
+    <input id="m-amount" type="number" placeholder="0" />
+    <label>Catégorie</label>
+    <input id="m-cat" type="text" placeholder="ex: Immobilier, Épargne, Bourse…" />
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Annuler</button>
+      <button class="btn-save" onclick="saveAsset()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = ['#1D9E75','#7F77DD','#185FA5','#EF9F27','#D85A30','#D4537E','#639922','#E24B4A'];
+let tasks = { pro: [], perso: [] };
+let assets = [];
+let editingIdx = null;
+let donutChart = null;
+
+function save() {
+  try {
+    localStorage.setItem('dash_tasks', JSON.stringify(tasks));
+    localStorage.setItem('dash_assets', JSON.stringify(assets));
+  } catch(e) {}
+}
+
+function load() {
+  try {
+    const t = localStorage.getItem('dash_tasks');
+    const a = localStorage.getItem('dash_assets');
+    if (t) tasks = JSON.parse(t);
+    if (a) assets = JSON.parse(a);
+  } catch(e) {}
+  if (!assets.length) {
+    assets = [
+      { name: 'Résidence principale', amount: 280000, cat: 'Immobilier' },
+      { name: 'Livret A', amount: 22950, cat: 'Épargne' },
+      { name: 'Assurance-vie', amount: 45000, cat: 'Épargne' },
+      { name: 'PEA Bourse', amount: 18500, cat: 'Investissement' },
+    ];
+  }
+}
+
+function showTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'recap') renderCharts();
+}
+
+function addTask(type) {
+  const input = document.getElementById('in-' + type);
+  const prio = document.getElementById('prio-' + type).value;
+  const text = input.value.trim();
+  if (!text) return;
+  tasks[type].push({ text, done: false, prio, date: new Date().toLocaleDateString('fr-FR') });
+  input.value = '';
+  renderTasks();
+  save();
+}
+
+function toggleTask(type, idx) {
+  tasks[type][idx].done = !tasks[type][idx].done;
+  renderTasks(); save();
+}
+
+function deleteTask(type, idx) {
+  tasks[type].splice(idx, 1);
+  renderTasks(); save();
+}
+
+function renderTasks() {
+  ['pro','perso'].forEach(type => {
+    const list = document.getElementById('list-' + type);
+    list.innerHTML = '';
+    tasks[type].forEach((t, i) => {
+      const div = document.createElement('div');
+      div.className = 'task-item' + (t.done ? ' done' : '');
+      div.innerHTML = `
+        <div class="priority-dot ${t.prio}"></div>
+        <div class="task-check" onclick="toggleTask('${type}',${i})">
+          ${t.done ? '<svg class="check-svg" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg>' : ''}
+        </div>
+        <div style="flex:1" onclick="toggleTask('${type}',${i})">
+          <div class="task-text">${t.text}</div>
+          <div class="task-meta">${t.date}</div>
+        </div>
+        <button class="task-del" onclick="deleteTask('${type}',${i})">×</button>`;
+      list.appendChild(div);
+    });
+    document.getElementById('cnt-' + type).textContent = tasks[type].filter(t => !t.done).length;
+  });
+  const all = [...tasks.pro, ...tasks.perso];
+  const done = all.filter(t => t.done).length;
+  document.getElementById('m-total').textContent = all.length;
+  document.getElementById('m-done').textContent = done;
+  document.getElementById('m-left').textContent = all.length - done;
+}
+
+function renderAssets() {
+  const grid = document.getElementById('assets-grid');
+  grid.innerHTML = '';
+  let total = 0;
+  const emojis = { 'Immobilier': '🏠', 'Épargne': '🏦', 'Investissement': '📈', 'Bourse': '📊', 'Crypto': '₿', 'Retraite': '🛡️', 'Véhicule': '🚗' };
+  assets.forEach((a, i) => {
+    total += a.amount;
+    const em = emojis[a.cat] || '💼';
+    const col = COLORS[i % COLORS.length];
+    const card = document.createElement('div');
+    card.className = 'asset-card';
+    card.innerHTML = `
+      <div class="asset-header">
+        <div class="asset-icon" style="background:${col}22; font-size:18px">${em}</div>
+        <button class="edit-btn" onclick="openEditAsset(${i})">✏️</button>
+      </div>
+      <div class="asset-cat">${a.cat}</div>
+      <div class="asset-name">${a.name}</div>
+      <div class="asset-amount" style="color:${col}; margin-top:8px">${a.amount.toLocaleString('fr-FR')} €</div>`;
+    grid.appendChild(card);
+  });
+  document.getElementById('total-patrimoine').textContent = total.toLocaleString('fr-FR') + ' €';
+  document.getElementById('total-sub').textContent = assets.length + ' actif' + (assets.length > 1 ? 's' : '') + ' enregistré' + (assets.length > 1 ? 's' : '');
+}
+
+function openEditAsset(idx) {
+  editingIdx = idx;
+  const a = assets[idx];
+  document.getElementById('modal-title').textContent = 'Modifier l\'actif';
+  document.getElementById('m-name').value = a.name;
+  document.getElementById('m-amount').value = a.amount;
+  document.getElementById('m-cat').value = a.cat;
+  document.getElementById('modal-asset').classList.add('open');
+}
+
+function openAddAsset() {
+  editingIdx = null;
+  document.getElementById('modal-title').textContent = 'Ajouter un actif';
+  document.getElementById('m-name').value = '';
+  document.getElementById('m-amount').value = '';
+  document.getElementById('m-cat').value = '';
+  document.getElementById('modal-asset').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-asset').classList.remove('open');
+}
+
+function handleModalClick(e) {
+  if (e.target === document.getElementById('modal-asset')) closeModal();
+}
+
+function saveAsset() {
+  const name = document.getElementById('m-name').value.trim();
+  const amount = parseFloat(document.getElementById('m-amount').value) || 0;
+  const cat = document.getElementById('m-cat').value.trim() || 'Autre';
+  if (!name) return;
+  if (editingIdx !== null) assets[editingIdx] = { name, amount, cat };
+  else assets.push({ name, amount, cat });
+  save(); closeModal(); renderAssets();
+}
+
+function renderCharts() {
+  const cats = {};
+  assets.forEach(a => { cats[a.cat] = (cats[a.cat] || 0) + a.amount; });
+  const labels = Object.keys(cats);
+  const data = Object.values(cats);
+  const total = data.reduce((s, v) => s + v, 0);
+
+  const ctx = document.getElementById('donutChart').getContext('2d');
+  if (donutChart) donutChart.destroy();
+  donutChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: COLORS.slice(0, labels.length),
+        borderWidth: 0,
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      cutout: '68%',
+      plugins: {
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: { color: '#888', font: { size: 12, family: 'DM Sans' }, padding: 14, boxWidth: 10, boxHeight: 10 }
+        },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => ` ${ctx.label} : ${ctx.raw.toLocaleString('fr-FR')} €`
+          }
+        }
+      }
+    }
+  });
+
+  const bar = document.getElementById('bar-chart');
+  bar.innerHTML = '';
+  const maxVal = Math.max(...data, 1);
+  labels.forEach((l, i) => {
+    const pct = Math.round((data[i] / maxVal) * 100);
+    const share = total > 0 ? Math.round((data[i] / total) * 100) : 0;
+    const col = COLORS[i % COLORS.length];
+    bar.innerHTML += `
+      <div class="bar-row">
+        <div class="bar-name" title="${l}">${l}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%; background:${col}33; color:${col}">${share}%</div>
+        </div>
+        <div class="bar-val">${data[i].toLocaleString('fr-FR')} €</div>
+      </div>`;
+  });
+}
+
+document.getElementById('in-pro').addEventListener('keydown', e => { if (e.key === 'Enter') addTask('pro'); });
+document.getElementById('in-perso').addEventListener('keydown', e => { if (e.key === 'Enter') addTask('perso'); });
+
+const days = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const months = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const now = new Date();
+document.getElementById('app-date').textContent = days[now.getDay()] + ' ' + now.getDate() + ' ' + months[now.getMonth()];
+
+load();
+renderTasks();
+renderAssets();
+</script>
+</body>
+</html>
